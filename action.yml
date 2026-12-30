@@ -1,0 +1,82 @@
+name: "llms.txt on every push"
+description: "Regenerate llms.txt and llms-full.txt using the Context.dev Map URLs and Scrape APIs."
+inputs:
+  domain:
+    description: "Domain to map and index (for example, docs.example.com)"
+    required: true
+  out-dir:
+    description: "Directory where llms.txt and llms-full.txt will be written"
+    required: false
+    default: "public"
+  max-pages:
+    description: "Maximum priority pages to scrape into llms-full.txt (caps scrape calls)"
+    required: false
+    default: "12"
+  max-links:
+    description: "Maximum URLs to request from the Context.dev Map URLs API"
+    required: false
+    default: "200"
+  title:
+    description: "Optional H1 title override for llms.txt"
+    required: false
+    default: ""
+  summary:
+    description: "Optional blockquote summary override for llms.txt"
+    required: false
+    default: ""
+  url-regex:
+    description: "Optional regex filter passed to Context.dev Map URLs API"
+    required: false
+    default: ""
+  exclude-url-regex:
+    description: "Optional exclude regex passed to Context.dev Map URLs API"
+    required: false
+    default: ""
+  include-subdomains:
+    description: "Include URLs on subdomains when mapping"
+    required: false
+    default: "false"
+  context-api-key:
+    description: "Context.dev API key (pass via secrets.CONTEXT_API_KEY)"
+    required: true
+outputs:
+  llms-txt-path:
+    description: "Path to generated llms.txt"
+    value: ${{ steps.generate.outputs.llms_txt_path }}
+  llms-full-txt-path:
+    description: "Path to generated llms-full.txt"
+    value: ${{ steps.generate.outputs.llms_full_txt_path }}
+  urls-mapped:
+    description: "Total URLs returned by Context.dev Map URLs API"
+    value: ${{ steps.generate.outputs.urls_mapped }}
+  pages-scraped:
+    description: "Total priority pages scraped into llms-full.txt"
+    value: ${{ steps.generate.outputs.pages_scraped }}
+  credits-used:
+    description: "Total Context.dev API credits consumed by this run"
+    value: ${{ steps.generate.outputs.credits_used }}
+runs:
+  using: "composite"
+  steps:
+    - name: Generate llms.txt and llms-full.txt
+      id: generate
+      shell: bash
+      env:
+        CONTEXT_API_KEY: ${{ inputs.context-api-key }}
+        INPUT_DOMAIN: ${{ inputs.domain }}
+        INPUT_OUT_DIR: ${{ inputs.out-dir }}
+        INPUT_MAX_PAGES: ${{ inputs.max-pages }}
+        INPUT_MAX_LINKS: ${{ inputs.max-links }}
+        INPUT_TITLE: ${{ inputs.title }}
+        INPUT_SUMMARY: ${{ inputs.summary }}
+        INPUT_URL_REGEX: ${{ inputs.url-regex }}
+        INPUT_EXCLUDE_URL_REGEX: ${{ inputs.exclude-url-regex }}
+        INPUT_INCLUDE_SUBDOMAINS: ${{ inputs.include-subdomains }}
+      run: |
+        ARGS=("$INPUT_DOMAIN" "--out" "$INPUT_OUT_DIR" "--max-pages" "$INPUT_MAX_PAGES" "--max-links" "$INPUT_MAX_LINKS" "--github-output")
+        if [ -n "$INPUT_TITLE" ]; then ARGS+=("--title" "$INPUT_TITLE"); fi
+        if [ -n "$INPUT_SUMMARY" ]; then ARGS+=("--summary" "$INPUT_SUMMARY"); fi
+        if [ -n "$INPUT_URL_REGEX" ]; then ARGS+=("--url-regex" "$INPUT_URL_REGEX"); fi
+        if [ -n "$INPUT_EXCLUDE_URL_REGEX" ]; then ARGS+=("--exclude-url-regex" "$INPUT_EXCLUDE_URL_REGEX"); fi
+        if [ "$INPUT_INCLUDE_SUBDOMAINS" = "true" ]; then ARGS+=("--include-subdomains"); fi
+        node "${{ github.action_path }}/bin/llms-txt.mjs" "${ARGS[@]}"

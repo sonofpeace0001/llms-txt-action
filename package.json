@@ -1,0 +1,25 @@
+{
+  "name": "llms-txt-action",
+  "version": "0.1.0",
+  "description": "Regenerate llms.txt and llms-full.txt on every push to main using the Context.dev Map URLs and Scrape APIs.",
+  "type": "module",
+  "bin": {
+    "llms-txt-action": "./bin/llms-txt.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "keywords": [
+    "llms.txt",
+    "context-dev",
+    "github-action",
+    "markdown",
+    "documentation",
+    "ai-agents"
+  ],
+  "author": "Clement Oluwapelumi",
+  "license": "MIT"
+}
